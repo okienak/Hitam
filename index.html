@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NoteVault — Catatan Aman</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Inter", sans-serif; }
+    body {
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      color: #222;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: white;
+      padding: 2rem;
+      border-radius: 16px;
+      max-width: 600px;
+      width: 100%;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    h1 { margin-bottom: 0.5rem; }
+    .subtitle { color: #555; margin-bottom: 1.5rem; }
+    textarea {
+      width: 100%;
+      height: 150px;
+      padding: 1rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      resize: none;
+      font-size: 1rem;
+    }
+    input[type="text"], input[type="password"], input[type="email"] {
+      width: 100%;
+      padding: 0.75rem;
+      margin: 0.5rem 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+    button {
+      margin-top: 1rem;
+      background: #0078ff;
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover { background: #005fcc; }
+    .hidden { display: none; }
+    .share { margin-top: 1rem; }
+    #share-link {
+      width: 100%;
+      padding: 0.5rem;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      margin-top: 0.5rem;
+    }
+    footer {
+      position: fixed;
+      bottom: 10px;
+      font-size: 0.9rem;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- LOGIN -->
+    <div id="login-page">
+      <h1>🔐 NoteVault</h1>
+      <p class="subtitle">Masuk ke akunmu untuk menulis catatan.</p>
+      <input type="email" id="email" placeholder="Email">
+      <input type="password" id="password" placeholder="Password">
+      <button id="login-btn">Masuk</button>
+      <p style="color: #666; font-size: 0.9rem;">Gunakan email dan password milikmu.</p>
+    </div>
+
+    <!-- HALAMAN CATATAN -->
+    <div id="note-page" class="hidden">
+      <h1>📝 NoteVault</h1>
+      <p class="subtitle">Catatan milik <span id="user-name"></span></p>
+
+      <div id="new-note">
+        <textarea id="note-input" placeholder="Tulis catatanmu di sini..."></textarea>
+        <button id="save-btn">Simpan Catatan</button>
+      </div>
+
+      <div id="saved-note" class="hidden">
+        <h2>Catatan Tersimpan</h2>
+        <p id="note-display"></p>
+        <div class="share">
+          <p>Bagikan tautan ini:</p>
+          <input id="share-link" readonly>
+          <button id="copy-btn">📋 Salin</button>
+        </div>
+      </div>
+
+      <button id="logout-btn" style="margin-top:2rem; background:#f44;">Keluar</button>
+    </div>
+
+  </div>
+  <footer>© 2026 Okienak. Dibuat dengan ❤️ oleh Okienak.</footer>
+
+  <script>
+    // Ganti dengan akun kamu (email & password)
+    const OWNER = {
+      email: "cidmomo19@gmail.com",  
+      password: "ipulapik999" 
+    };
+
+    const loginPage = document.getElementById("login-page");
+    const notePage = document.getElementById("note-page");
+    const loginBtn = document.getElementById("login-btn");
+    const emailInput = document.getElementById("email");
+    const passInput = document.getElementById("password");
+    const userName = document.getElementById("user-name");
+
+    const saveBtn = document.getElementById("save-btn");
+    const noteInput = document.getElementById("note-input");
+    const noteDisplay = document.getElementById("note-display");
+    const savedNote = document.getElementById("saved-note");
+    const newNote = document.getElementById("new-note");
+    const shareLink = document.getElementById("share-link");
+    const copyBtn = document.getElementById("copy-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+
+    // Simpan catatan
+    saveBtn.addEventListener("click", () => {
+      const text = noteInput.value.trim();
+      if (!text) return alert("Tulis catatan dulu!");
+      const id = Date.now().toString(36);
+      localStorage.setItem(`note-${id}`, text);
+      const link = `${window.location.origin}${window.location.pathname}?id=${id}`;
+      noteDisplay.textContent = text;
+      shareLink.value = link;
+      newNote.classList.add("hidden");
+      savedNote.classList.remove("hidden");
+    });
+
+    // Tampilkan catatan dari URL
+    window.addEventListener("load", () => {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id");
+      const isLoggedIn = localStorage.getItem("loggedIn") === "true";
+
+      if (id) {
+        const savedText = localStorage.getItem(`note-${id}`);
+        loginPage.classList.add("hidden");
+        notePage.classList.remove("hidden");
+        userName.textContent = OWNER.email;
+        if (savedText) {
+          newNote.classList.add("hidden");
+          savedNote.classList.remove("hidden");
+          noteDisplay.textContent = savedText;
+          shareLink.value = window.location.href;
+        }
+        if (!isLoggedIn) {
+          saveBtn.disabled = true;
+          noteInput.disabled = true;
+        }
+      } else if (isLoggedIn) {
+        loginPage.classList.add("hidden");
+        notePage.classList.remove("hidden");
+        userName.textContent = OWNER.email;
+      }
+    });
+
+    // Login
+    loginBtn.addEventListener("click", () => {
+      const email = emailInput.value.trim();
+      const pass = passInput.value.trim();
+      if (email === OWNER.email && pass === OWNER.password) {
+        alert("Login berhasil!");
+        localStorage.setItem("loggedIn", "true");
+        loginPage.classList.add("hidden");
+        notePage.classList.remove("hidden");
+        userName.textContent = OWNER.email;
+      } else {
+        alert("Email atau password salah!");
+      }
+    });
+
+    // Logout
+    logoutBtn.addEventListener("click", () => {
+      localStorage.setItem("loggedIn", "false");
+      location.href = window.location.pathname;
+    });
+
+    // Tombol salin
+    copyBtn.addEventListener("click", () => {
+      shareLink.select();
+      document.execCommand("copy");
+      copyBtn.textContent = "✅ Disalin!";
+      setTimeout(() => (copyBtn.textContent = "📋 Salin"), 2000);
+    });
+  </script>
+</body>
+</html>
